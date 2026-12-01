@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZxP AI STUDIO V3</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:18px;
+ background:#10121b;color:#fff;
+ font-family:Arial,sans-serif;
+}
+.container{max-width:650px;margin:auto}
+header{text-align:center;padding:20px 0}
+header h1{color:#9d8cff;margin:0;font-size:27px}
+header p{color:#aaa;font-size:13px}
+.card{
+ background:#1b1e2b;padding:18px;
+ border:1px solid #303448;
+ border-radius:15px;margin-bottom:16px;
+}
+h3{margin-top:0;color:#b6a8ff}
+label{display:block;margin:13px 0 7px;color:#ccc}
+input,select,button{
+ width:100%;padding:13px;border-radius:9px;
+ border:1px solid #41465c;background:#111522;
+ color:white;font-size:15px;
+}
+button{
+ background:#7662e8;border:0;
+ font-weight:bold;margin-top:12px;
+}
+button:active{opacity:.8}
+.line{
+ background:#111522;border-radius:9px;
+ padding:12px;margin:10px 0;
+ border:1px solid #303448;
+}
+.time{font-size:12px;color:#a99aff}
+.text{margin:8px 0}
+.small{font-size:12px;color:#aaa}
+#status{color:#a99aff;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+<h1>🎙️ ZxP AI STUDIO</h1>
+<p>Subtitle to MP3 • Male & Female Voice</p>
+</header>
+
+<div class="card">
+<h3>① Upload Subtitle</h3>
+<label>SRT / VTT File ရွေးပါ</label>
+<input type="file" id="subtitleFile" accept=".srt,.vtt">
+<button onclick="loadSubtitle()">Upload & Read</button>
+<p class="small">SRT / VTT ဖိုင်များကို ထည့်သွင်းနိုင်သည်။</p>
+</div>
+
+<div class="card">
+<h3>② Subtitle Preview</h3>
+<div id="subtitleList">
+<p class="small">Subtitle မတင်ရသေးပါ။</p>
+</div>
+</div>
+
+<div class="card">
+<h3>③ Voice Settings</h3>
+<label>Male Voice</label>
+<select id="maleVoice">
+<option value="my-MM-ThihaNeural">Thiha (Male)</option>
+</select>
+
+<label>Female Voice</label>
+<select id="femaleVoice">
+<option value="my-MM-NilarNeural">Nilar (Female)</option>
+</select>
+<p class="small">Voice ရွေးချယ်မှုကို Subtitle တစ်ကြောင်းချင်း သတ်မှတ်နိုင်ပါမည်။</p>
+</div>
+
+<div class="card">
+<h3>④ Export</h3>
+<button onclick="exportProject()">Export Project JSON</button>
+<p class="small">MP3 ထုတ်ယူမှုကို Backend TTS ချိတ်ဆက်ပြီးနောက် အသုံးပြုနိုင်ပါမည်။</p>
+</div>
+
+<p id="status"></p>
+
+</div>
+
+<script>
+let subtitles=[];
+
+function toSeconds(t){
+ const p=t.replace(',', '.').split(':');
+ return Number(p[0])*3600+Number(p[1])*60+Number(p[2]);
+}
+
+function loadSubtitle(){
+ const file=document.getElementById('subtitleFile').files[0];
+ if(!file){alert('SRT သို့မဟုတ် VTT ဖိုင်ရွေးပါ');return;}
+
+ const reader=new FileReader();
+ reader.onload=e=>{
+  const raw=e.target.result.replace(/\r/g,'');
+  const blocks=raw.split(/\n\s*\n/);
+  subtitles=[];
+
+  blocks.forEach(block=>{
+   const lines=block.trim().split('\n');
+   const ti=lines.findIndex(x=>x.includes('-->'));
+   if(ti<0)return;
+
+   const times=lines[ti].split('-->');
+   if(times.length<2)return;
+
+   const start=times[0].trim().replace(/,/g,'.');
+   const end=times[1].trim().split(/\s+/)[0].replace(/,/g,'.');
+   const content=lines.slice(ti+1).join('\n').trim();
+   if(!content)return;
+
+   subtitles.push({
+    start,end,text:content,voice:'female'
+   });
+  });
+
+  render();
+  document.getElementById('status').innerText=
+   subtitles.length+' subtitle lines loaded';
+ };
+ reader.readAsText(file);
+}
+
+function render(){
+ const box=document.getElementById('subtitleList');
+ box.innerHTML='';
+
+ subtitles.forEach((s,i)=>{
+  const div=document.createElement('div');
+  div.className='line';
+
+  const time=document.createElement('div');
+  time.className='time';
+  time.textContent=s.start+' → '+s.end;
+
+  const text=document.createElement('div');
+  text.className='text';
+  text.textContent=s.text;
+
+  const select=document.createElement('select');
+  select.innerHTML=
+   '<option value="female">Female Voice</option>'+
+   '<option value="male">Male Voice</option>';
+  select.value=s.voice;
+  select.onchange=()=>subtitles[i].voice=select.value;
+
+  div.append(time,text,select);
+  box.appendChild(div);
+ });
+}
+
+function exportProject(){
+ const data={
+  app:'ZxP AI STUDIO',
+  version:'3.0',
+  subtitles
+ };
+ const blob=new Blob(
+  [JSON.stringify(data,null,2)],
+  {type:'application/json'}
+ );
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download='zxp-ai-project.json';
+ a.click();
+ URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
